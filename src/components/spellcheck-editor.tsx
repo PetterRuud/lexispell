@@ -18,8 +18,10 @@ import {
   useSyncExternalStore,
   type MutableRefObject,
 } from "react";
+import { SpellErrorPlugin } from "@/components/spell-error-plugin";
 import type { SpellEngine } from "@/lib/engines";
 import { languageByCode, type LanguageCode } from "@/lib/languages";
+import { SpellErrorNode } from "@/nodes/spell-error-node";
 
 function useIsClient() {
   return useSyncExternalStore(
@@ -115,10 +117,12 @@ function EditorSurface({
   language,
   engine,
   apiRef,
+  misspelledWords,
 }: {
   language: LanguageCode;
   engine: SpellEngine;
   apiRef: MutableRefObject<EditorApi | null>;
+  misspelledWords: Set<string>;
 }) {
   const { sample, placeholder } = languageByCode(language);
 
@@ -130,6 +134,7 @@ function EditorSurface({
         theme,
         onError,
         editorState: null,
+        nodes: [SpellErrorNode],
       }}
     >
       <div className="relative">
@@ -153,6 +158,9 @@ function EditorSurface({
       </div>
       <LoadSamplePlugin text={sample} />
       <EditorApiPlugin apiRef={apiRef} />
+      {engine === "hunspell" ? (
+        <SpellErrorPlugin words={misspelledWords} />
+      ) : null}
       <HistoryPlugin />
     </LexicalComposer>
   );
@@ -162,10 +170,12 @@ export function SpellcheckEditor({
   language,
   engine,
   apiRef,
+  misspelledWords,
 }: {
   language: LanguageCode;
   engine: SpellEngine;
   apiRef: MutableRefObject<EditorApi | null>;
+  misspelledWords: Set<string>;
 }) {
   const isClient = useIsClient();
 
@@ -174,6 +184,11 @@ export function SpellcheckEditor({
   }
 
   return (
-    <EditorSurface language={language} engine={engine} apiRef={apiRef} />
+    <EditorSurface
+      language={language}
+      engine={engine}
+      apiRef={apiRef}
+      misspelledWords={misspelledWords}
+    />
   );
 }

@@ -86,7 +86,8 @@ export function IssuesPanel({
       {status === "loading" ? (
         <p className="text-sm leading-6 text-muted-foreground">
           Loading the {current.nativeName} dictionary into a Web Worker. Letter
-          text stays in this browser.
+          text stays in this browser. Misspelled words get a red squiggle;
+          right-click one for suggestions.
         </p>
       ) : null}
 

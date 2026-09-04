@@ -127,4 +127,11 @@
   html {
     @apply font-sans;
   }
+  [data-spell-error] {
+    text-decoration: underline wavy color-mix(in oklch, var(--destructive) 85%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.18em;
+    text-decoration-skip-ink: none;
+    cursor: context-menu;
+  }
 }

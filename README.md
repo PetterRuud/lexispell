@@ -84,7 +84,8 @@ The same guide is in the app at `/chrome`.
 - Worker loads `/hunspell/hunspell.web.mjs` (Hunspell 1.7.3 WASM)
 - Then loads `/dictionaries/{en|nb|nn}/index.aff` and `index.dic`
 - Tokenizes Unicode letters (including `æøå`)
-- Checks every word; suggestions run only when you click an issue
+- Checks every word; misspellings get a red squiggle in the editor
+- Right-click a squiggle (shadcn context menu) or use the issues panel for suggestions
 - “Add to this browser’s word list” stores extra words in `localStorage`
 
 `dictionary-nb` and `dictionary-nn` are **GPL-2.0** (Norwegian Hunspell project via [wooorm/dictionaries](https://github.com/wooorm/dictionaries)). Get legal to review before you embed them in a proprietary product. `dictionary-en` is MIT/BSD.

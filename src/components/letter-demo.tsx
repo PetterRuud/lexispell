@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { IssuesPanel } from "@/components/issues-panel";
+import { SpellContextMenu } from "@/components/spell-context-menu";
 import {
   SpellcheckEditor,
   type EditorApi,
@@ -10,6 +11,8 @@ import { engines, type SpellEngine } from "@/lib/engines";
 import { HunspellClient, type SpellIssue } from "@/lib/hunspell-client";
 import { languageByCode, languages, type LanguageCode } from "@/lib/languages";
 import { cn } from "@/lib/utils";
+
+const noMisspellings = new Set<string>();
 
 export function LetterDemo() {
   const [language, setLanguage] = useState<LanguageCode>("nb-NO");
@@ -37,6 +40,12 @@ export function LetterDemo() {
         : loadedLanguage === language
           ? "ready"
           : "loading";
+  const misspelledWords = useMemo(() => {
+    if (engine !== "hunspell" || status !== "ready") {
+      return noMisspellings;
+    }
+    return new Set(issues.map((issue) => issue.word));
+  }, [engine, issues, status]);
 
   useEffect(() => {
     return () => {
@@ -131,13 +140,27 @@ export function LetterDemo() {
     };
   }, [engine, language, status]);
 
-  async function onSelectIssue(issue: SpellIssue) {
-    setActiveWord(issue.word);
+  async function loadSuggestions(word: string) {
     setSuggestions([]);
     setSuggesting(true);
     try {
-      setSuggestions((await clientRef.current?.suggest(issue.word)) ?? []);
+      setSuggestions((await clientRef.current?.suggest(word)) ?? []);
     } finally {
+      setSuggesting(false);
+    }
+  }
+
+  async function onSelectIssue(issue: SpellIssue) {
+    setActiveWord(issue.word);
+    await loadSuggestions(issue.word);
+  }
+
+  function onPickContextWord(word: string | null) {
+    setActiveWord(word);
+    if (word) {
+      void loadSuggestions(word);
+    } else {
+      setSuggestions([]);
       setSuggesting(false);
     }
   }
@@ -242,7 +265,7 @@ export function LetterDemo() {
           <p className="text-sm text-muted-foreground">
             {engine === "browser"
               ? "Uses ContentEditable spellCheck and lang. Needs a dictionary on this device."
-              : "Loads Hunspell 1.7.3 in a worker with the .aff/.dic for this language."}
+              : "Hunspell in a worker. Red squiggles and right-click suggestions stay on this machine."}
           </p>
         </div>
       </div>
@@ -262,7 +285,22 @@ export function LetterDemo() {
               {current.nativeName}
             </span>
           </div>
-          <SpellcheckEditor language={language} engine={engine} apiRef={apiRef} />
+          <SpellContextMenu
+            enabled={engine === "hunspell"}
+            word={activeWord}
+            suggestions={suggestions}
+            suggesting={suggesting}
+            onPickWord={onPickContextWord}
+            onReplace={onReplace}
+            onAddWord={onAddWord}
+          >
+            <SpellcheckEditor
+              language={language}
+              engine={engine}
+              apiRef={apiRef}
+              misspelledWords={misspelledWords}
+            />
+          </SpellContextMenu>
         </section>
         <IssuesPanel
           engine={engine}
