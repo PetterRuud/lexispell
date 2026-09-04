@@ -19,7 +19,11 @@ import {
   type EditorApi,
 } from "@/components/spellcheck-editor";
 import { engines, type SpellEngine } from "@/lib/engines";
-import { HunspellClient, type SpellIssue } from "@/lib/hunspell-client";
+import {
+  HunspellClient,
+  readPersonalWords,
+  type SpellIssue,
+} from "@/lib/hunspell-client";
 import { languageByCode, languages, type LanguageCode } from "@/lib/languages";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +49,7 @@ export function LetterDemo() {
     y: 0,
     word: null,
   });
+  const [personalWords, setPersonalWords] = useState<string[]>([]);
   const apiRef = useRef<EditorApi | null>(null);
   const clientRef = useRef<HunspellClient | null>(null);
   const checkTimer = useRef<number | null>(null);
@@ -63,6 +68,10 @@ export function LetterDemo() {
     }
     return new Set(issues.map((issue) => issue.word));
   }, [engine, issues, status]);
+
+  useEffect(() => {
+    setPersonalWords(readPersonalWords());
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -215,10 +224,18 @@ export function LetterDemo() {
 
   async function onAddWord(word: string) {
     await clientRef.current?.add(word);
+    setPersonalWords(readPersonalWords());
     const text = apiRef.current?.getText() ?? "";
     setIssues((await clientRef.current?.check(text)) ?? []);
     setActiveWord(null);
     setSuggestions([]);
+  }
+
+  async function onRemoveWord(word: string) {
+    await clientRef.current?.remove(word, language);
+    setPersonalWords(readPersonalWords());
+    const text = apiRef.current?.getText() ?? "";
+    setIssues((await clientRef.current?.check(text)) ?? []);
   }
 
   return (
@@ -357,6 +374,8 @@ export function LetterDemo() {
           onSelectIssue={onSelectIssue}
           onReplace={onReplace}
           onAddWord={onAddWord}
+          personalWords={personalWords}
+          onRemoveWord={onRemoveWord}
         />
       </div>
     </div>

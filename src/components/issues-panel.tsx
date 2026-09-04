@@ -15,6 +15,8 @@ type Props = {
   onSelectIssue: (issue: SpellIssue) => void;
   onReplace: (from: string, to: string) => void;
   onAddWord: (word: string) => void;
+  personalWords: string[];
+  onRemoveWord: (word: string) => void;
 };
 
 export function IssuesPanel({
@@ -29,6 +31,8 @@ export function IssuesPanel({
   onSelectIssue,
   onReplace,
   onAddWord,
+  personalWords,
+  onRemoveWord,
 }: Props) {
   const current = languageByCode(language);
 
@@ -101,6 +105,43 @@ export function IssuesPanel({
         <p className="text-sm leading-6 text-muted-foreground">
           No unknown words in this letter.
         </p>
+      ) : null}
+
+      {personalWords.length > 0 ? (
+        <div
+          className="space-y-2 rounded-lg border border-border bg-muted/40 p-3"
+          data-testid="personal-word-list"
+        >
+          <p className="text-xs font-medium">Saved in this browser</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            These sit in this site’s{" "}
+            <code className="font-mono text-foreground">localStorage</code> as{" "}
+            <code className="font-mono text-foreground">
+              lexispell-personal-words
+            </code>
+            . They are not Chrome’s dictionary.
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {personalWords.map((word) => (
+              <li
+                key={word}
+                className="flex items-center justify-between gap-2 text-sm"
+              >
+                <span className="font-[family-name:var(--font-letter)]">
+                  {word}
+                </span>
+                <button
+                  type="button"
+                  data-testid={`remove-word-${word}`}
+                  onClick={() => onRemoveWord(word)}
+                  className="text-xs font-medium text-foreground underline-offset-2 hover:underline"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {status === "ready" && issues.length > 0 ? (

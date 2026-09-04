@@ -37,6 +37,15 @@ export function storePersonalWord(word: string) {
   window.localStorage.setItem(PERSONAL_KEY, JSON.stringify(next));
 }
 
+export function removePersonalWord(word: string) {
+  const next = readPersonalWords().filter((item) => item !== word);
+  if (next.length === 0) {
+    window.localStorage.removeItem(PERSONAL_KEY);
+    return;
+  }
+  window.localStorage.setItem(PERSONAL_KEY, JSON.stringify(next));
+}
+
 export class HunspellClient {
   private worker: Worker | null = null;
   private nextId = 1;
@@ -112,6 +121,11 @@ export class HunspellClient {
   async add(word: string) {
     storePersonalWord(word);
     await this.request({ type: "add", word });
+  }
+
+  async remove(word: string, language: LanguageCode) {
+    removePersonalWord(word);
+    await this.load(language);
   }
 
   dispose() {
