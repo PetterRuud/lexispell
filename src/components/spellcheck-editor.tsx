@@ -137,7 +137,7 @@ function EditorSurface({
         nodes: [SpellErrorNode],
       }}
     >
-      <div className="relative">
+      <div className="relative" data-spell-engine={engine}>
         <RichTextPlugin
           contentEditable={
             <ContentEditable
@@ -158,9 +158,7 @@ function EditorSurface({
       </div>
       <LoadSamplePlugin text={sample} />
       <EditorApiPlugin apiRef={apiRef} />
-      {engine === "hunspell" ? (
-        <SpellErrorPlugin words={misspelledWords} />
-      ) : null}
+      <SpellErrorPlugin words={misspelledWords} />
       <HistoryPlugin />
     </LexicalComposer>
   );

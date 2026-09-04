@@ -8,7 +8,7 @@ import {
   HISTORY_MERGE_TAG,
   type TextNode,
 } from "lexical";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { tokenize } from "@/lib/tokenize";
 import {
   $createSpellErrorNode,
@@ -80,29 +80,42 @@ export function SpellErrorPlugin({ words }: { words: Set<string> }) {
   const [editor] = useLexicalComposerContext();
   const lastKey = useRef<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const key = wordsKey(words);
+
+    const apply = () => {
+      // Clearing leftover Hunspell marks must run even during IME composition.
+      // Highlighting can wait; otherwise lastKey gets stuck and marks never leave.
+      if (editor.isComposing() && words.size > 0) {
+        return false;
+      }
+      editor.update(
+        () => {
+          $applySpellErrors(words);
+        },
+        { discrete: true, tag: HISTORY_MERGE_TAG },
+      );
+      lastKey.current = key;
+      return true;
+    };
+
     if (lastKey.current === key) {
       return;
     }
-    lastKey.current = key;
-    if (editor.isComposing()) {
+
+    if (apply()) {
       return;
     }
 
-    editor.update(
-      () => {
-        $applySpellErrors(words);
-      },
-      { tag: HISTORY_MERGE_TAG },
-    );
-  }, [editor, words]);
-
-  useEffect(() => {
-    return () => {
-      lastKey.current = null;
+    const root = editor.getRootElement();
+    const onCompositionEnd = () => {
+      apply();
     };
-  }, [editor]);
+    root?.addEventListener("compositionend", onCompositionEnd);
+    return () => {
+      root?.removeEventListener("compositionend", onCompositionEnd);
+    };
+  }, [editor, words]);
 
   return null;
 }

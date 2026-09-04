@@ -72,6 +72,16 @@ export function LetterDemo() {
   }, []);
 
   useEffect(() => {
+    if (engine === "hunspell") {
+      return;
+    }
+    setMenu({ open: false, x: 0, y: 0, word: null });
+    setActiveWord(null);
+    setSuggestions([]);
+    setSuggesting(false);
+  }, [engine]);
+
+  useEffect(() => {
     if (engine !== "hunspell") {
       return;
     }
@@ -200,6 +210,7 @@ export function LetterDemo() {
     apiRef.current?.replaceWord(from, to);
     setActiveWord(null);
     setSuggestions([]);
+    closeMenu();
   }
 
   async function onAddWord(word: string) {
@@ -318,7 +329,7 @@ export function LetterDemo() {
           </div>
           <SpellContextMenu
             enabled={engine === "hunspell"}
-            menu={menu}
+            menu={engine === "hunspell" ? menu : { ...menu, open: false }}
             suggestions={suggestions}
             suggesting={suggesting}
             onContextMenu={onEditorContextMenu}

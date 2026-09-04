@@ -134,4 +134,8 @@
     text-decoration-skip-ink: none;
     cursor: context-menu;
   }
+  [data-spell-engine="browser"] [data-spell-error] {
+    text-decoration: none;
+    cursor: text;
+  }
 }
