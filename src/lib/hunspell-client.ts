@@ -20,30 +20,67 @@ type Pending = {
 
 const PERSONAL_KEY = "lexispell-personal-words";
 
-export function readPersonalWords(): string[] {
+type PersonalStore = Partial<Record<LanguageCode, string[]>>;
+
+function isLanguageCode(value: string): value is LanguageCode {
+  return value === "nb-NO" || value === "nn-NO" || value === "en";
+}
+
+function readPersonalStore(): PersonalStore {
   if (typeof window === "undefined") {
-    return [];
+    return {};
   }
   try {
     const raw = window.localStorage.getItem(PERSONAL_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
+    if (!raw) {
+      return {};
+    }
+    const parsed: unknown = JSON.parse(raw);
+    // Legacy was a flat string[] applied to every language. Drop it.
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const store: PersonalStore = {};
+    for (const [code, words] of Object.entries(parsed)) {
+      if (!isLanguageCode(code) || !Array.isArray(words)) {
+        continue;
+      }
+      store[code] = words.filter((word): word is string => typeof word === "string");
+    }
+    return store;
   } catch {
-    return [];
+    return {};
   }
 }
 
-export function storePersonalWord(word: string) {
-  const next = Array.from(new Set([...readPersonalWords(), word]));
-  window.localStorage.setItem(PERSONAL_KEY, JSON.stringify(next));
-}
-
-export function removePersonalWord(word: string) {
-  const next = readPersonalWords().filter((item) => item !== word);
-  if (next.length === 0) {
+function writePersonalStore(store: PersonalStore) {
+  const next: PersonalStore = {};
+  for (const [code, words] of Object.entries(store)) {
+    if (isLanguageCode(code) && words && words.length > 0) {
+      next[code] = words;
+    }
+  }
+  if (Object.keys(next).length === 0) {
     window.localStorage.removeItem(PERSONAL_KEY);
     return;
   }
   window.localStorage.setItem(PERSONAL_KEY, JSON.stringify(next));
+}
+
+export function readPersonalWords(language: LanguageCode): string[] {
+  return [...(readPersonalStore()[language] ?? [])];
+}
+
+export function storePersonalWord(language: LanguageCode, word: string) {
+  const store = readPersonalStore();
+  store[language] = Array.from(new Set([...(store[language] ?? []), word]));
+  writePersonalStore(store);
+}
+
+export function removePersonalWord(language: LanguageCode, word: string) {
+  const store = readPersonalStore();
+  store[language] = (store[language] ?? []).filter((item) => item !== word);
+  writePersonalStore(store);
 }
 
 export class HunspellClient {
@@ -94,7 +131,7 @@ export class HunspellClient {
     const response = await this.request({
       type: "load",
       language,
-      extraWords: readPersonalWords(),
+      extraWords: readPersonalWords(language),
     });
     if (response.type !== "ready") {
       throw new Error("Unexpected worker response");
@@ -118,13 +155,13 @@ export class HunspellClient {
     return response.suggestions;
   }
 
-  async add(word: string) {
-    storePersonalWord(word);
+  async add(word: string, language: LanguageCode) {
+    storePersonalWord(language, word);
     await this.request({ type: "add", word });
   }
 
   async remove(word: string, language: LanguageCode) {
-    removePersonalWord(word);
+    removePersonalWord(language, word);
     await this.load(language);
   }
 

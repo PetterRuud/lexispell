@@ -129,7 +129,7 @@ export function SpellContextMenu({
                     onClose();
                   }}
                 >
-                  Add to dictionary
+                  Add to this language
                 </button>
               </>
             ) : (

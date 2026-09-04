@@ -86,7 +86,7 @@ The same guide is in the app at `/chrome`.
 - Tokenizes Unicode letters (including `æøå`)
 - Checks every word; misspellings get a red squiggle in the editor
 - Right-click a squiggle (shadcn context menu) or use the issues panel for suggestions
-- “Add to this browser’s word list” stores extra words in this origin’s `localStorage` under `lexispell-personal-words`. Remove them from the Hunspell panel, or delete that key in DevTools. This is not Chrome’s own dictionary.
+- “Add to this language” stores extra words per language in this origin’s `localStorage` under `lexispell-personal-words` (`{ "nb-NO": ["…"], "nn-NO": ["…"], "en": ["…"] }`). Remove them from the Hunspell panel, or delete that key in DevTools. This is not Chrome’s own dictionary. A word saved in Bokmål is still unknown in Nynorsk and English.
 
 `dictionary-nb` and `dictionary-nn` are **GPL-2.0** (Norwegian Hunspell project via [wooorm/dictionaries](https://github.com/wooorm/dictionaries)). Get legal to review before you embed them in a proprietary product. `dictionary-en` is MIT/BSD.
 

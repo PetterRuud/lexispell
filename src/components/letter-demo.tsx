@@ -85,8 +85,8 @@ export function LetterDemo() {
   }, [engine, issues, status]);
 
   useEffect(() => {
-    setPersonalWords(readPersonalWords());
-  }, []);
+    setPersonalWords(readPersonalWords(language));
+  }, [language]);
 
   useEffect(() => {
     return () => {
@@ -240,8 +240,8 @@ export function LetterDemo() {
   }
 
   async function onAddWord(word: string) {
-    await clientRef.current?.add(word);
-    setPersonalWords(readPersonalWords());
+    await clientRef.current?.add(word, language);
+    setPersonalWords(readPersonalWords(language));
     const text = apiRef.current?.getText() ?? "";
     setIssues((await clientRef.current?.check(text)) ?? []);
     setActiveWord(null);
@@ -250,7 +250,7 @@ export function LetterDemo() {
 
   async function onRemoveWord(word: string) {
     await clientRef.current?.remove(word, language);
-    setPersonalWords(readPersonalWords());
+    setPersonalWords(readPersonalWords(language));
     const text = apiRef.current?.getText() ?? "";
     setIssues((await clientRef.current?.check(text)) ?? []);
   }

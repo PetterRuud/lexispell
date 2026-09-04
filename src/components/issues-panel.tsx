@@ -112,14 +112,12 @@ export function IssuesPanel({
           className="space-y-2 rounded-lg border border-border bg-muted/40 p-3"
           data-testid="personal-word-list"
         >
-          <p className="text-xs font-medium">Saved in this browser</p>
+          <p className="text-xs font-medium">
+            Saved for {current.nativeName}
+          </p>
           <p className="text-xs leading-5 text-muted-foreground">
-            These sit in this site’s{" "}
-            <code className="font-mono text-foreground">localStorage</code> as{" "}
-            <code className="font-mono text-foreground">
-              lexispell-personal-words
-            </code>
-            . They are not Chrome’s dictionary.
+            Applies only to {current.nativeName}. The other letter languages
+            keep their own lists.
           </p>
           <ul className="flex flex-col gap-1.5">
             {personalWords.map((word) => (
@@ -193,7 +191,7 @@ export function IssuesPanel({
                       onClick={() => onAddWord(issue.word)}
                       className="text-xs font-medium text-foreground underline-offset-2 hover:underline"
                     >
-                      Add “{issue.word}” to this browser’s word list
+                      Add “{issue.word}” to {current.nativeName}
                     </button>
                   </div>
                 ) : null}
