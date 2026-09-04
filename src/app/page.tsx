@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { SpellcheckEditor } from "@/components/spellcheck-editor";
-import { Button } from "@/components/ui/button";
 import { languageByCode, languages, type LanguageCode } from "@/lib/languages";
+import { cn } from "@/lib/utils";
 
 export default function Home() {
   const [language, setLanguage] = useState<LanguageCode>("nb-NO");
@@ -42,18 +42,24 @@ export default function Home() {
           {languages.map((item) => {
             const selected = item.code === language;
             return (
-              <Button
+              <button
                 key={item.code}
                 type="button"
-                variant={selected ? "default" : "outline"}
+                data-testid={`language-${item.code}`}
                 aria-pressed={selected}
                 onClick={() => setLanguage(item.code)}
+                className={cn(
+                  "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors",
+                  selected
+                    ? "border-transparent bg-primary text-primary-foreground"
+                    : "border-border bg-background text-foreground hover:bg-muted",
+                )}
               >
                 <span>{item.label}</span>
                 <span className={selected ? "opacity-80" : "text-muted-foreground"}>
                   {item.code}
                 </span>
-              </Button>
+              </button>
             );
           })}
         </div>
@@ -72,10 +78,16 @@ export default function Home() {
 
       <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-mono text-muted-foreground">
+          <span
+            data-testid="editor-lang"
+            className="font-mono text-muted-foreground"
+          >
             {`<ContentEditable spellCheck lang="${language}" />`}
           </span>
-          <span className="rounded-full bg-muted px-2.5 py-1 font-medium">
+          <span
+            data-testid="editor-language-name"
+            className="rounded-full bg-muted px-2.5 py-1 font-medium"
+          >
             {current.nativeName}
           </span>
         </div>

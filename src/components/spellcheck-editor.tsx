@@ -5,37 +5,53 @@ import { ContentEditable } from "@lexical/react/LexicalContentEditable";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
   type EditorThemeClasses,
 } from "lexical";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { languageByCode, type LanguageCode } from "@/lib/languages";
+
+function useIsClient() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
 
 const theme: EditorThemeClasses = {
   paragraph: "mb-3 last:mb-0",
 };
 
-function createEditorState(text: string) {
-  return () => {
-    const root = $getRoot();
-    root.clear();
-    for (const line of text.split("\n")) {
-      const paragraph = $createParagraphNode();
-      if (line) {
-        paragraph.append($createTextNode(line));
-      }
-      root.append(paragraph);
-    }
-  };
-}
-
 function onError(error: Error) {
   console.error(error);
 }
 
-export function SpellcheckEditor({ language }: { language: LanguageCode }) {
+function LoadSamplePlugin({ text }: { text: string }) {
+  const [editor] = useLexicalComposerContext();
+
+  useLayoutEffect(() => {
+    editor.update(() => {
+      const root = $getRoot();
+      root.clear();
+      for (const line of text.split("\n")) {
+        const paragraph = $createParagraphNode();
+        if (line) {
+          paragraph.append($createTextNode(line));
+        }
+        root.append(paragraph);
+      }
+    });
+  }, [editor, text]);
+
+  return null;
+}
+
+function EditorSurface({ language }: { language: LanguageCode }) {
   const { sample, placeholder } = languageByCode(language);
 
   return (
@@ -45,7 +61,7 @@ export function SpellcheckEditor({ language }: { language: LanguageCode }) {
         namespace: "letter-spellcheck",
         theme,
         onError,
-        editorState: createEditorState(sample),
+        editorState: null,
       }}
     >
       <div className="relative">
@@ -54,6 +70,7 @@ export function SpellcheckEditor({ language }: { language: LanguageCode }) {
             <ContentEditable
               spellCheck
               lang={language}
+              data-testid="letter-editor"
               className="min-h-72 font-[family-name:var(--font-letter)] text-lg leading-8 text-foreground outline-none"
               aria-placeholder={placeholder}
               placeholder={
@@ -66,7 +83,18 @@ export function SpellcheckEditor({ language }: { language: LanguageCode }) {
           ErrorBoundary={LexicalErrorBoundary}
         />
       </div>
+      <LoadSamplePlugin text={sample} />
       <HistoryPlugin />
     </LexicalComposer>
   );
+}
+
+export function SpellcheckEditor({ language }: { language: LanguageCode }) {
+  const isClient = useIsClient();
+
+  if (!isClient) {
+    return <div className="min-h-72" data-testid="letter-editor-loading" />;
+  }
+
+  return <EditorSurface language={language} />;
 }
