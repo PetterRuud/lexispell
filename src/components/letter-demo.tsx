@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import { IssuesPanel } from "@/components/issues-panel";
-import { SpellContextMenu } from "@/components/spell-context-menu";
+import {
+  SpellContextMenu,
+  wordFromTarget,
+  type SpellMenuState,
+} from "@/components/spell-context-menu";
 import {
   SpellcheckEditor,
   type EditorApi,
@@ -28,6 +39,12 @@ export function LetterDemo() {
   const [activeWord, setActiveWord] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggesting, setSuggesting] = useState(false);
+  const [menu, setMenu] = useState<SpellMenuState>({
+    open: false,
+    x: 0,
+    y: 0,
+    word: null,
+  });
   const apiRef = useRef<EditorApi | null>(null);
   const clientRef = useRef<HunspellClient | null>(null);
   const checkTimer = useRef<number | null>(null);
@@ -145,6 +162,13 @@ export function LetterDemo() {
     setSuggesting(true);
     try {
       setSuggestions((await clientRef.current?.suggest(word)) ?? []);
+    } catch (suggestError) {
+      setSuggestions([]);
+      setError(
+        suggestError instanceof Error
+          ? suggestError.message
+          : "Could not load suggestions",
+      );
     } finally {
       setSuggesting(false);
     }
@@ -155,7 +179,10 @@ export function LetterDemo() {
     await loadSuggestions(issue.word);
   }
 
-  function onPickContextWord(word: string | null) {
+  function onEditorContextMenu(event: MouseEvent) {
+    event.preventDefault();
+    const word = wordFromTarget(event.target);
+    setMenu({ open: true, x: event.clientX, y: event.clientY, word });
     setActiveWord(word);
     if (word) {
       void loadSuggestions(word);
@@ -164,6 +191,10 @@ export function LetterDemo() {
       setSuggesting(false);
     }
   }
+
+  const closeMenu = useCallback(() => {
+    setMenu((currentMenu) => ({ ...currentMenu, open: false }));
+  }, []);
 
   function onReplace(from: string, to: string) {
     apiRef.current?.replaceWord(from, to);
@@ -287,10 +318,11 @@ export function LetterDemo() {
           </div>
           <SpellContextMenu
             enabled={engine === "hunspell"}
-            word={activeWord}
+            menu={menu}
             suggestions={suggestions}
             suggesting={suggesting}
-            onPickWord={onPickContextWord}
+            onContextMenu={onEditorContextMenu}
+            onClose={closeMenu}
             onReplace={onReplace}
             onAddWord={onAddWord}
           >

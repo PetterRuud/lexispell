@@ -102,10 +102,13 @@ function wrapFactory(wasm: {
             const count = withUTF8([word], (wordPtr) =>
               native.suggest(hunspellPtr, listPtr, wordPtr),
             );
-            if (count <= 0) {
+            if (!Number.isFinite(count) || count <= 0 || count > 32) {
               return [];
             }
             const arrayPtr = wasm.getValue(listPtr, "*");
+            if (!arrayPtr) {
+              return [];
+            }
             const results = Array.from({ length: count }, (_, index) =>
               wasm.UTF8ToString(
                 wasm.getValue(arrayPtr + index * pointerSize, "*"),
