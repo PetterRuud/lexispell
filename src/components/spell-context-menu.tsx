@@ -1,10 +1,10 @@
 "use client";
 
-import { flushSync } from "react-dom";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroup,
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
@@ -26,7 +26,10 @@ function wordFromTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) {
     return null;
   }
-  return target.closest("[data-spell-error]")?.getAttribute("data-spell-word") ?? null;
+  return (
+    target.closest("[data-spell-error]")?.getAttribute("data-spell-word") ??
+    null
+  );
 }
 
 export function SpellContextMenu({
@@ -39,19 +42,30 @@ export function SpellContextMenu({
   onReplace,
   onAddWord,
 }: Props) {
+  const pendingWord = useRef<string | null>(null);
+
   if (!enabled) {
     return children;
   }
 
   return (
-    <ContextMenu>
+    <ContextMenu
+      onOpenChange={(open, details) => {
+        if (!open) {
+          return;
+        }
+        const fromEvent = wordFromTarget(
+          details.event && "target" in details.event
+            ? details.event.target
+            : null,
+        );
+        onPickWord(pendingWord.current ?? fromEvent);
+      }}
+    >
       <ContextMenuTrigger
         className="block w-full select-text"
         onContextMenu={(event) => {
-          const next = wordFromTarget(event.target);
-          flushSync(() => {
-            onPickWord(next);
-          });
+          pendingWord.current = wordFromTarget(event.target);
         }}
       >
         {children}
@@ -59,28 +73,36 @@ export function SpellContextMenu({
       <ContextMenuContent data-testid="spell-context-menu" className="min-w-48">
         {word ? (
           <>
-            <ContextMenuLabel>“{word}”</ContextMenuLabel>
-            {suggesting ? (
-              <ContextMenuItem disabled>Looking up suggestions…</ContextMenuItem>
-            ) : suggestions.length > 0 ? (
-              suggestions.map((suggestion) => (
-                <ContextMenuItem
-                  key={suggestion}
-                  onClick={() => onReplace(word, suggestion)}
-                >
-                  {suggestion}
+            <ContextMenuGroup>
+              <ContextMenuLabel>“{word}”</ContextMenuLabel>
+              {suggesting ? (
+                <ContextMenuItem disabled>
+                  Looking up suggestions…
                 </ContextMenuItem>
-              ))
-            ) : (
-              <ContextMenuItem disabled>No suggestions</ContextMenuItem>
-            )}
+              ) : suggestions.length > 0 ? (
+                suggestions.map((suggestion) => (
+                  <ContextMenuItem
+                    key={suggestion}
+                    onClick={() => onReplace(word, suggestion)}
+                  >
+                    {suggestion}
+                  </ContextMenuItem>
+                ))
+              ) : (
+                <ContextMenuItem disabled>No suggestions</ContextMenuItem>
+              )}
+            </ContextMenuGroup>
             <ContextMenuSeparator />
-            <ContextMenuItem onClick={() => onAddWord(word)}>
-              Add to dictionary
-            </ContextMenuItem>
+            <ContextMenuGroup>
+              <ContextMenuItem onClick={() => onAddWord(word)}>
+                Add to dictionary
+              </ContextMenuItem>
+            </ContextMenuGroup>
           </>
         ) : (
-          <ContextMenuItem disabled>No Hunspell issue here</ContextMenuItem>
+          <ContextMenuGroup>
+            <ContextMenuItem disabled>No Hunspell issue here</ContextMenuItem>
+          </ContextMenuGroup>
         )}
       </ContextMenuContent>
     </ContextMenu>
