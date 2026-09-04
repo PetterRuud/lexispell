@@ -329,7 +329,7 @@ export function LetterDemo() {
           </div>
           <SpellContextMenu
             enabled={engine === "hunspell"}
-            menu={engine === "hunspell" ? menu : { ...menu, open: false }}
+            menu={menu}
             suggestions={suggestions}
             suggesting={suggesting}
             onContextMenu={onEditorContextMenu}

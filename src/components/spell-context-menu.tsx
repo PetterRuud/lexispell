@@ -53,7 +53,7 @@ export function SpellContextMenu({
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!menu.open) {
+    if (!menu?.open) {
       return;
     }
     function onKey(event: KeyboardEvent) {
@@ -76,10 +76,10 @@ export function SpellContextMenu({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [menu.open, onClose]);
+  }, [menu?.open, onClose]);
 
   const panel =
-    enabled && menu.open && typeof document !== "undefined"
+    enabled && menu?.open && typeof document !== "undefined"
       ? createPortal(
           <div
             ref={panelRef}
