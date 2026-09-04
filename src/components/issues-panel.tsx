@@ -37,12 +37,16 @@ export function IssuesPanel({
       <aside className="flex h-full flex-col gap-3 rounded-2xl border bg-card p-5">
         <h2 className="text-sm font-semibold">Browser engine</h2>
         <p className="text-sm leading-6 text-muted-foreground">
-          Red underlines come from Chrome, Edge, or Firefox. JavaScript cannot
-          list them. If you see none, this machine does not have{" "}
+          This page asked for spellcheck (
+          <code className="font-mono text-foreground">spellCheck=true</code>,{" "}
+          <code className="font-mono text-foreground">lang={language}</code>
+          ). That is all JavaScript can see. Chrome does not expose whether
+          spellcheck is on, whether it is Basic or Enhanced, or whether{" "}
           <strong className="font-medium text-foreground">
             {current.nativeName}
           </strong>{" "}
-          installed.
+          is installed. No red underline usually means the setting or the
+          dictionary is missing — we cannot tell which.
         </p>
         <p className="text-sm leading-6 text-muted-foreground">
           Follow{" "}

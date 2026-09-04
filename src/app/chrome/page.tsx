@@ -78,6 +78,34 @@ export default function ChromeGuidePage() {
       </section>
 
       <section className="mt-8 space-y-3">
+        <h2 className="text-lg font-semibold">
+          The app cannot tell if Chrome spellcheck is on
+        </h2>
+        <p className="text-sm leading-7 text-muted-foreground">
+          There is no web API for this.{" "}
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
+            element.spellcheck
+          </code>{" "}
+          only reflects the HTML attribute we set — “please check this field” —
+          not Settings → Spell check, not Basic vs Enhanced, and not which
+          language packs are installed. Pages also cannot list misspelled
+          words or read suggestions from the native checker. Chrome blocks
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
+            chrome://
+          </code>{" "}
+          links from websites, so we cannot deep-link into that toggle either.
+        </p>
+        <p className="text-sm leading-7 text-muted-foreground">
+          Timing tricks against{" "}
+          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground">
+            ::spelling-error
+          </code>{" "}
+          are treated as a privacy leak (they can probe the user’s dictionary).
+          Do not use them. If you need a known-on checker, use Hunspell.
+        </p>
+      </section>
+
+      <section className="mt-8 space-y-3">
         <h2 className="text-lg font-semibold">Do not use Enhanced spell check</h2>
         <p className="text-sm leading-7 text-muted-foreground">
           <strong className="text-foreground">Enhanced spell check</strong>{" "}

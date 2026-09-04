@@ -45,6 +45,17 @@ The browser engine only underlines words if **this Chrome profile** has that dic
 
 Some Chrome versions put the toggles at `chrome://settings/spellCheck`. Restart Chrome if a new language does not show up.
 
+### You cannot detect if Chrome spellcheck is on
+
+A web page cannot read that setting.
+
+- `element.spellcheck` is only the HTML hint we set (`true` / `false`). It does not mean Chrome’s Spell check toggle is on, or that Bokmål/Nynorsk is installed.
+- There is no API to list native misspellings or suggestions.
+- Websites cannot open `chrome://settings/languages` for the user.
+- Probing `::spelling-error` with timing is a known dictionary leak. Browsers are closing it; do not ship it.
+
+If you need “is checking actually happening?”, use Hunspell. That engine is on because you loaded it.
+
 ### Do not use Enhanced spell check
 
 **Enhanced spell check** uses Google Search’s checker. Chrome **sends the text you type to Google**. That is not acceptable if letter text must stay in your infra.
