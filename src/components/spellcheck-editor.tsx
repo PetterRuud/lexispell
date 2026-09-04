@@ -10,6 +10,7 @@ import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
+  HISTORY_MERGE_TAG,
   type EditorThemeClasses,
   type LexicalEditor,
 } from "lexical";
@@ -18,7 +19,10 @@ import {
   useSyncExternalStore,
   type MutableRefObject,
 } from "react";
-import { SpellErrorPlugin } from "@/components/spell-error-plugin";
+import {
+  SPELL_MARKS_TAG,
+  SpellErrorPlugin,
+} from "@/components/spell-error-plugin";
 import type { SpellEngine } from "@/lib/engines";
 import { languageByCode, type LanguageCode } from "@/lib/languages";
 import { SpellErrorNode } from "@/nodes/spell-error-node";
@@ -105,7 +109,10 @@ function createEditorApi(editor: LexicalEditor): EditorApi {
       return replaced;
     },
     subscribe: (onText) =>
-      editor.registerUpdateListener(({ editorState }) => {
+      editor.registerUpdateListener(({ editorState, tags }) => {
+        if (tags.has(SPELL_MARKS_TAG) || tags.has(HISTORY_MERGE_TAG)) {
+          return;
+        }
         editorState.read(() => {
           onText($getRoot().getTextContent());
         });

@@ -29,6 +29,20 @@ import { cn } from "@/lib/utils";
 
 const noMisspellings = new Set<string>();
 
+function sameIssues(left: SpellIssue[], right: SpellIssue[]) {
+  if (left.length !== right.length) {
+    return false;
+  }
+  return left.every((item, index) => {
+    const other = right[index];
+    return (
+      item.word === other.word &&
+      item.start === other.start &&
+      item.end === other.end
+    );
+  });
+}
+
 export function LetterDemo() {
   const [language, setLanguage] = useState<LanguageCode>("nb-NO");
   const [engine, setEngine] = useState<SpellEngine>("browser");
@@ -53,6 +67,7 @@ export function LetterDemo() {
   const apiRef = useRef<EditorApi | null>(null);
   const clientRef = useRef<HunspellClient | null>(null);
   const checkTimer = useRef<number | null>(null);
+  const checkGeneration = useRef(0);
   const current = languageByCode(language);
   const status =
     engine !== "hunspell"
@@ -141,12 +156,14 @@ export function LetterDemo() {
         return;
       }
       const runCheck = (text: string) => {
+        const generation = ++checkGeneration.current;
         clientRef.current
           ?.check(text)
           .then((next) => {
-            if (!cancelled) {
-              setIssues(next);
+            if (cancelled || generation !== checkGeneration.current) {
+              return;
             }
+            setIssues((current) => (sameIssues(current, next) ? current : next));
           })
           .catch((checkError: unknown) => {
             if (!cancelled) {
