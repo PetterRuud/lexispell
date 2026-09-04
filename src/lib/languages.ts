@@ -31,7 +31,7 @@ Anna`,
     nativeName: "English",
     yourCode: "en",
     placeholder: "Write the letter here…",
-    sample: `Dear neighbour,
+    sample: `Dear neighbor,
 
 We would like to invite you to the summer festival on Saterday. Please let us know if you can come.
 

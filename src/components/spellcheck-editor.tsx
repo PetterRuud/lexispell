@@ -11,8 +11,14 @@ import {
   $createTextNode,
   $getRoot,
   type EditorThemeClasses,
+  type LexicalEditor,
 } from "lexical";
-import { useLayoutEffect, useSyncExternalStore } from "react";
+import {
+  useLayoutEffect,
+  useSyncExternalStore,
+  type MutableRefObject,
+} from "react";
+import type { SpellEngine } from "@/lib/engines";
 import { languageByCode, type LanguageCode } from "@/lib/languages";
 
 function useIsClient() {
@@ -30,6 +36,12 @@ const theme: EditorThemeClasses = {
 function onError(error: Error) {
   console.error(error);
 }
+
+export type EditorApi = {
+  getText: () => string;
+  replaceWord: (from: string, to: string) => boolean;
+  subscribe: (onText: (text: string) => void) => () => void;
+};
 
 function LoadSamplePlugin({ text }: { text: string }) {
   const [editor] = useLexicalComposerContext();
@@ -51,7 +63,63 @@ function LoadSamplePlugin({ text }: { text: string }) {
   return null;
 }
 
-function EditorSurface({ language }: { language: LanguageCode }) {
+function EditorApiPlugin({
+  apiRef,
+}: {
+  apiRef: MutableRefObject<EditorApi | null>;
+}) {
+  const [editor] = useLexicalComposerContext();
+
+  useLayoutEffect(() => {
+    apiRef.current = createEditorApi(editor);
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, editor]);
+
+  return null;
+}
+
+function createEditorApi(editor: LexicalEditor): EditorApi {
+  return {
+    getText: () =>
+      editor.getEditorState().read(() => $getRoot().getTextContent()),
+    replaceWord: (from, to) => {
+      let replaced = false;
+      editor.update(() => {
+        for (const node of $getRoot().getAllTextNodes()) {
+          const text = node.getTextContent();
+          const index = text.indexOf(from);
+          if (index === -1) {
+            continue;
+          }
+          node.setTextContent(
+            `${text.slice(0, index)}${to}${text.slice(index + from.length)}`,
+          );
+          replaced = true;
+          break;
+        }
+      });
+      return replaced;
+    },
+    subscribe: (onText) =>
+      editor.registerUpdateListener(({ editorState }) => {
+        editorState.read(() => {
+          onText($getRoot().getTextContent());
+        });
+      }),
+  };
+}
+
+function EditorSurface({
+  language,
+  engine,
+  apiRef,
+}: {
+  language: LanguageCode;
+  engine: SpellEngine;
+  apiRef: MutableRefObject<EditorApi | null>;
+}) {
   const { sample, placeholder } = languageByCode(language);
 
   return (
@@ -68,7 +136,7 @@ function EditorSurface({ language }: { language: LanguageCode }) {
         <RichTextPlugin
           contentEditable={
             <ContentEditable
-              spellCheck
+              spellCheck={engine === "browser"}
               lang={language}
               data-testid="letter-editor"
               className="min-h-72 font-[family-name:var(--font-letter)] text-lg leading-8 text-foreground outline-none"
@@ -84,17 +152,28 @@ function EditorSurface({ language }: { language: LanguageCode }) {
         />
       </div>
       <LoadSamplePlugin text={sample} />
+      <EditorApiPlugin apiRef={apiRef} />
       <HistoryPlugin />
     </LexicalComposer>
   );
 }
 
-export function SpellcheckEditor({ language }: { language: LanguageCode }) {
+export function SpellcheckEditor({
+  language,
+  engine,
+  apiRef,
+}: {
+  language: LanguageCode;
+  engine: SpellEngine;
+  apiRef: MutableRefObject<EditorApi | null>;
+}) {
   const isClient = useIsClient();
 
   if (!isClient) {
     return <div className="min-h-72" data-testid="letter-editor-loading" />;
   }
 
-  return <EditorSurface language={language} />;
+  return (
+    <EditorSurface language={language} engine={engine} apiRef={apiRef} />
+  );
 }
